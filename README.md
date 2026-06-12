@@ -2,7 +2,7 @@
 
 A Kubernetes operator (Go, [Kubebuilder](https://book.kubebuilder.io/)) that turns namespace-as-a-service into a one-line API call. Platform teams field a constant stream of "can I get a namespace with X quota" tickets — this operator replaces that workflow with a single cluster-scoped `Tenant` resource.
 
-Built and documented by [Goutham Katikireddy](https://www.linkedin.com/in/goutham-katikireddy) as part of a public AI/platform-infrastructure portfolio ([previous project: k8s-gpu-scheduling-lab](https://github.com/katiki456/k8s-gpu-scheduling-lab)).
+Built and documented by [Goutham Katikireddy](https://github.com/katiki456) as part of a public AI/platform-infrastructure portfolio ([previous project: k8s-gpu-scheduling-lab](https://github.com/katiki456/k8s-gpu-scheduling-lab)).
 
 ## What it does
 
