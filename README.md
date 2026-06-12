@@ -38,6 +38,44 @@ NAME                NAMESPACE                   READY   AGE
 acme-data-science   tenant-acme-data-science    True    12s
 ```
 
+## How it works
+
+An operator is just a program that watches the Kubernetes API for objects of a custom type and continuously drives the cluster toward whatever those objects declare. This one watches `Tenant` objects.
+
+```mermaid
+flowchart TD
+    U[kubectl apply Tenant] --> API[Kubernetes API server]
+    API -->|watch event| C[TenantReconciler]
+    C -->|CreateOrUpdate| NS[Namespace]
+    C -->|CreateOrUpdate| RQ[ResourceQuota]
+    C -->|CreateOrUpdate| NP[NetworkPolicy]
+    C -->|CreateOrUpdate| SA[ServiceAccount]
+    C -->|CreateOrUpdate| RB[RoleBinding → ClusterRole admin]
+    C -->|status update| API
+    NS & RQ & NP & SA & RB -.->|owned-object watch:\nany change triggers re-reconcile| C
+```
+
+What happens when you `kubectl apply` a Tenant, step by step:
+
+1. **The CRD** (`config/crd/bases/`, generated from `api/v1alpha1/tenant_types.go`) teaches the API server the `Tenant` schema — validation, defaults (`cpu: "4"`, `pods: 20`, `isolated: true`), and the printer columns you see in `kubectl get tenants`.
+2. **The manager** (`cmd/main.go`) starts the controller with a watch on `Tenant` plus watches on every child type it creates (`Owns(...)` in `SetupWithManager`).
+3. **A watch event fires** — the API server streams the new Tenant to the controller, which queues a reconcile request.
+4. **`Reconcile()` runs** (`internal/controller/tenant_controller.go`). It doesn't "do steps once" — it *converges*: each child object goes through `controllerutil.CreateOrUpdate`, which creates the object if missing or patches it back to spec if it drifted. Running reconcile twice, or fifty times, produces the same result (idempotency).
+5. **Owner references** are stamped on every child. This is what makes `kubectl delete tenant` cascade — the garbage collector deletes the namespace and everything in it. No finalizer code needed.
+6. **Status is reported last**: a `Ready` condition (with `observedGeneration`) flips to `True` only after every child succeeded, or to `False` with a reason like `QuotaFailed` if anything broke.
+7. **Drift correction is free** after step 2: because the controller `Owns()` its children, somebody hand-editing the ResourceQuota fires a watch event, which re-queues the Tenant, which reverts the edit. There's a test proving this in `internal/controller/tenant_controller_test.go`.
+
+### Code map
+
+| Path | What it is |
+|---|---|
+| `api/v1alpha1/tenant_types.go` | The API: `TenantSpec`/`TenantStatus` structs + kubebuilder markers that generate the CRD |
+| `internal/controller/tenant_controller.go` | The reconciler — all provisioning logic lives here (~280 lines) |
+| `internal/controller/tenant_controller_test.go` | envtest specs: provisioning, drift reversion, isolation opt-out |
+| `cmd/main.go` | Manager bootstrap (scaffolded; wires the reconciler in) |
+| `config/crd/`, `config/rbac/` | Generated CRD + the operator's own RBAC (from `+kubebuilder:rbac` markers) |
+| `config/samples/` | A ready-to-apply example Tenant |
+
 ## Design notes (the interesting bits)
 
 - **Cluster-scoped CRD, namespaced children.** `Tenant` is cluster-scoped; every child carries a controller owner-reference, so `kubectl delete tenant` cascades through the garbage collector — no finalizers needed.
