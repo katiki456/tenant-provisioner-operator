@@ -1,0 +1,15 @@
+apiVersion: tenancy.katiki456.dev/v1alpha1
+kind: Tenant
+metadata:
+  labels:
+    app.kubernetes.io/name: tenant-provisioner-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: acme-data-science
+spec:
+  displayName: "ACME Data Science"
+  owner: ds-team@acme.example
+  quota:
+    cpu: "8"
+    memory: 16Gi
+    pods: 30
+  isolated: true
