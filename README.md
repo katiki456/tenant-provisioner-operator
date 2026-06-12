@@ -43,6 +43,7 @@ acme-data-science   tenant-acme-data-science    True    12s
 An operator is just a program that watches the Kubernetes API for objects of a custom type and continuously drives the cluster toward whatever those objects declare. This one watches `Tenant` objects.
 
 ```mermaid
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "18px"}, "flowchart": {"nodeSpacing": 70, "rankSpacing": 55}}}%%
 flowchart TD
     U[kubectl apply Tenant] --> API[Kubernetes API server]
     API -->|watch event| C[TenantReconciler]
