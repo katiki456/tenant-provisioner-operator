@@ -87,7 +87,7 @@ What happens when you `kubectl apply` a Tenant, step by step:
 
 ## Running it
 
-Prereqs: Go 1.23+, Docker, kubectl, and a cluster (kind works).
+Prereqs: Go 1.25.7 or newer (see [`go.mod`](go.mod)), Docker, kubectl, and a cluster (kind works).
 
 ```bash
 make install            # install the Tenant CRD
